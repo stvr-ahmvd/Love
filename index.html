@@ -21,6 +21,43 @@
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Arial, sans-serif;
     }
 
+    /* 1. سُحب ضوء ناعمة في الخلفية (Nebula) - CSS خفيف جداً */
+    .nebula {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform;
+    }
+    .nebula.n1 {
+      top: -10%;
+      left: -12%;
+      width: 65vw;
+      height: 65vw;
+      max-width: 480px;
+      max-height: 480px;
+      background: radial-gradient(circle, rgba(160, 20, 90, 0.18) 0%, transparent 70%);
+      animation: nebulaDrift1 14s ease-in-out infinite;
+    }
+    .nebula.n2 {
+      bottom: -12%;
+      right: -12%;
+      width: 70vw;
+      height: 70vw;
+      max-width: 520px;
+      max-height: 520px;
+      background: radial-gradient(circle, rgba(110, 20, 140, 0.16) 0%, transparent 70%);
+      animation: nebulaDrift2 16s ease-in-out infinite;
+    }
+    @keyframes nebulaDrift1 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(24px, 18px) scale(1.08); }
+    }
+    @keyframes nebulaDrift2 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-22px, -16px) scale(1.06); }
+    }
+
     /* هالة النور خلف القلب */
     .aura {
       position: fixed;
@@ -41,7 +78,7 @@
       50% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
     }
 
-    /* شريط إضاءة خفيف على حواف الشاشة فوق وتحت (Ambient Edge Glow) */
+    /* شريط إضاءة خفيف على حواف الشاشة فوق وتحت */
     .edge-glow {
       position: fixed;
       left: 0;
@@ -120,7 +157,7 @@
       pointer-events: none;
     }
 
-    /* شاشة الدخلة بستايل Liquid Glass (مخففة للموبايل) */
+    /* شاشة الدخلة بستايل Liquid Glass */
     #intro {
       position: fixed;
       inset: 0;
@@ -199,6 +236,8 @@
 <body>
   <audio id="bg-audio" src="fall_love.mp3" loop preload="auto"></audio>
 
+  <div class="nebula n1"></div>
+  <div class="nebula n2"></div>
   <div class="aura"></div>
   <div class="edge-glow top" id="glowTop"></div>
   <div class="edge-glow bottom" id="glowBottom"></div>
@@ -262,7 +301,6 @@
 
     const colorOffsets = [0, 10, 20, -8, 14, 30];
 
-    // النجوم (65 نجمة خفيفة)
     const stars = [];
     for (let i = 0; i < 65; i++) {
       stars.push({
@@ -275,7 +313,6 @@
       });
     }
 
-    // مطر قلوب صغير في الخلفية البعيدة (12 قلب خفيف جداً)
     const bgHearts = [];
     for (let i = 0; i < 12; i++) {
       bgHearts.push({
@@ -288,7 +325,6 @@
       });
     }
 
-    // غبار مضيء (20 نقطة خفيفة)
     const dust = [];
     for (let i = 0; i < 20; i++) {
       dust.push({
@@ -301,7 +337,6 @@
       });
     }
 
-    // الشهاب
     let meteor = null;
     let nextMeteorFrame = 180;
     function spawnMeteor() {
@@ -315,7 +350,6 @@
       };
     }
 
-    // أثر اللمس
     const trails = [];
     function spawnTrail(x, y) {
       if (trails.length > 20) return;
@@ -476,7 +510,6 @@
 
       const baseHue = Math.round(338 + Math.sin(frame * 0.004) * 20);
 
-      // تحديث لون شريط الإضاءة على الحواف كل 10 فريمات لتوفير المعالج
       if (frame % 10 === 0) {
         const edgeColor = `hsl(${baseHue}, 100%, 65%)`;
         glowTop.style.background = `linear-gradient(90deg, transparent, ${edgeColor}, transparent)`;
@@ -497,7 +530,6 @@
         angleX = Math.max(-0.6, Math.min(0.6, angleX));
       }
 
-      // النجوم مع Parallax
       ctx.fillStyle = '#fff';
       for (let i = 0; i < stars.length; i++) {
         const st = stars[i];
@@ -512,7 +544,6 @@
         ctx.fillRect(sx, sy, st.r, st.r);
       }
 
-      // مطر قلوب صغير في الخلفية البعيدة
       ctx.fillStyle = `hsl(${baseHue}, 100%, 72%)`;
       for (let i = 0; i < bgHearts.length; i++) {
         const bh = bgHearts[i];
@@ -527,7 +558,6 @@
         ctx.fillText('❤', bx, bh.y * h);
       }
 
-      // الغبار المضيء
       ctx.fillStyle = '#ffd1dc';
       for (let i = 0; i < dust.length; i++) {
         const d = dust[i];
@@ -538,7 +568,6 @@
         ctx.fillRect(dx, d.y * h, d.r, d.r);
       }
 
-      // الشهاب
       if (!meteor && frame >= nextMeteorFrame) {
         spawnMeteor();
         nextMeteorFrame = frame + 280 + Math.floor(Math.random() * 180);
@@ -563,26 +592,9 @@
       const cx = w * 0.5;
       const cy = h * 0.5;
       const scale = Math.min(w, h) / 40;
-
-      // الحلقات المضيئة بتلف حوالين القلب (Orbit Rings)
-      ctx.save();
-      ctx.lineWidth = 1;
-      ctx.setLineDash([6, 10]);
-      ctx.strokeStyle = `hsla(${baseHue}, 100%, 75%, 0.25)`;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, scale * 19.5, scale * 5.2, -0.25 + angleX * 0.4, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.setLineDash([4, 14]);
-      ctx.strokeStyle = `hsla(${baseHue + 18}, 100%, 82%, 0.16)`;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, scale * 21.5, scale * 6.2, 0.32 - angleX * 0.3, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
       const cosY = Math.cos(angleY), sinY = Math.sin(angleY);
       const cosX = Math.cos(angleX), sinX = Math.sin(angleX);
-      const fov = 460; // تقليل الـ fov قليلاً لإبراز الـ 3D بين الوش والضهر
+      const fov = 460;
 
       for (let i = 0; i < points.length; i++) {
         const p = points[i];
@@ -621,10 +633,24 @@
 
         if (p.fade <= 0.01) continue;
 
-        // منحنى شفافية وحجم أوضح لإبراز الـ 3D
         const depthAlpha = Math.max(0.14, Math.min(1, (9 - item.z) / 13));
+        const color = `hsl(${baseHue + p.hueOffset}, 100%, ${p.light}%)`;
+
+        // 3. خطوط الضوء الرفيعة النازلة مع الكلمات (Falling Streaks)
+        const dist = Math.abs(p.y - p.ty);
+        if (dist > 2.5) {
+          const streakLen = Math.min(34, dist * 1.1);
+          ctx.globalAlpha = depthAlpha * p.fade * 0.35;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(item.x, item.y);
+          ctx.lineTo(item.x, item.y - streakLen);
+          ctx.stroke();
+        }
+
         ctx.globalAlpha = depthAlpha * p.fade;
-        ctx.fillStyle = `hsl(${baseHue + p.hueOffset}, 100%, ${p.light}%)`;
+        ctx.fillStyle = color;
 
         const fontSize = Math.round(p.size * item.s);
         const fontStr = `700 ${fontSize}px sans-serif`;

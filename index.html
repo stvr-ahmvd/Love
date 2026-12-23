@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Love Heart</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at center, #2b0715 0%, #0a0106 58%, #000000 100%);
+      overflow: hidden;
+      touch-action: none;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .hint {
+      position: fixed;
+      bottom: 20px;
+      width: 100%;
+      text-align: center;
+      color: rgba(255, 195, 215, 0.58);
+      font-size: 13px;
+      pointer-events: none;
+      letter-spacing: 0.2px;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+    .hint.show {
+      opacity: 1;
+    }
+    .ios-emoji {
+      width: 1.2em;
+      height: 1.2em;
+      vertical-align: -0.2em;
+      display: inline-block;
+      pointer-events: none;
+    }
+
+    /* شاشة الدخلة بستايل Liquid Glass */
+    #intro {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 30% 25%, rgba(255, 77, 121, 0.16), transparent 45%),
+                  radial-gradient(circle at 75% 75%, rgba(255, 143, 171, 0.12), transparent 50%),
+                  radial-gradient(circle at center, #260712 0%, #090105 62%, #000000 100%);
+      transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.9s ease;
+      cursor: pointer;
+    }
+    #intro.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .glass-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 42px 44px;
+      border-radius: 34px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 77, 121, 0.08) 100%);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.45),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45),
+        inset 0 -1px 1px rgba(255, 77, 121, 0.2);
+      overflow: hidden;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-card:active {
+      transform: scale(0.96);
+    }
+
+    /* لمعة زجاجية بتتحرك بنعومة */
+    .glass-card::before {
+      content: "";
+      position: absolute;
+      inset: -60%;
+      background: linear-gradient(120deg, transparent 35%, rgba(255, 255, 255, 0.14) 50%, transparent 65%);
+      transform: rotate(15deg);
+      animation: liquidShimmer 5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes liquidShimmer {
+      0%, 100% { transform: translateX(-45%) rotate(15deg); opacity: 0.4; }
+      50% { transform: translateX(45%) rotate(15deg); opacity: 0.85; }
+    }
+
+    .intro-heart-img {
+      width: 68px;
+      height: 68px;
+      margin-bottom: 22px;
+      filter: drop-shadow(0 0 22px rgba(255, 77, 121, 0.75));
+      animation: softFloat 2.4s ease-in-out infinite;
+      position: relative;
+      z-index: 2;
+    }
+
+    .intro-btn {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 30px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      background: linear-gradient(135deg, rgba(255, 77, 121, 0.32), rgba(255, 255, 255, 0.1));
+      color: #fff0f4;
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      box-shadow:
+        0 8px 24px rgba(255, 77, 121, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    @keyframes softFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-9px) scale(1.04); }
+    }
+  </style>
+</head>
+<body>
+  <!-- ملف الصوت -->
+  <audio id="bg-audio" src="fall_love.mp3" loop preload="auto"></audio>
+
+  <!-- شاشة الدخلة Liquid Glass -->
+  <div id="intro">
+    <div class="glass-card">
+      <img class="intro-heart-img" src="https://emojicdn.elk.sh/❤️?style=apple" alt="❤️" />
+      <div class="intro-btn">
+        <span>اضغط هنا يحبيبي</span>
+        <img class="ios-emoji" src="https://emojicdn.elk.sh/✨?style=apple" alt="✨" />
+      </div>
+    </div>
+  </div>
+
+  <canvas id="c"></canvas>
+  <div class="hint" id="hint">
+    اسحب عشان تلف القلب • ضغطتين لإعادة التجميع
+    <img class="ios-emoji" src="https://emojicdn.elk.sh/✨?style=apple" alt="✨" />
+  </div>
+
+  <script>
+    const intro = document.getElementById('intro');
+    const audio = document.getElementById('bg-audio');
+    const hint = document.getElementById('hint');
+    let started = false;
+
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d', { alpha: true });
+
+    let w, h, dpr;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // أكتر من 45 لغة لكلمة "بحبك"
+    const phrases = [
+      "I love you", "بحبك", "Te amo", "Je t'aime", "Ich liebe dich",
+      "Ti amo", "Eu te amo", "사랑해요", "愛してる", "我爱你",
+      "Я тебя люблю", "Seni seviyorum", "Ik hou van jou", "Jag älskar dig",
+      "Kocham cię", "Σ'αγαπώ", "Aşkım", "Te iubesc", "Miluji tě",
+      "Szeretlek", "أحبك", "Lief", "Amore", "Amor",
+      "Mahal kita", "Aku cinta kamu", "Anh yêu em", "ฉันรักคุณ", "मैं तुमसे प्यार करता हूँ",
+      "আমি তোমায় ভালোবাসি", "میں تم سے پیار کرتا ہوں", "دوستت دارم", "אני אוהב אותך",
+      "Jeg elsker deg", "Jeg elsker dig", "Rakastan sinua", "Te quiero",
+      "Volim te", "Ljubim te", "Обичам те", "Я тебе кохаю", "Aš tave myliu",
+      "Es tevi mīlu", "Ma armastan sind", "Nakupenda", "Aloha au ia 'oe",
+      "Mo ni fe re", "Mi amas vin", "Ég elska þig", "T'estimo", "G'habbek"
+    ];
+
+    const colors = ['#ff4d79', '#ff7aa2', '#ffb3c6', '#ff1a53', '#ff8fab', '#ffe5ec'];
+
+    // نجوم الخلفية المتلألئة مع عمق مختلف للـ Parallax
+    const stars = [];
+    for (let i = 0; i < 120; i++) {
+      stars.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: Math.random() * 1.3 + 0.3,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 0.03 + 0.01,
+        depth: Math.random() * 0.8 + 0.2
+      });
+    }
+
+    // شرار وقلوب بتطير ورا اللمس (Touch Trail)
+    const trails = [];
+    function spawnTrail(x, y) {
+      if (trails.length > 45) return;
+      trails.push({
+        x: x + (Math.random() - 0.5) * 10,
+        y: y + (Math.random() - 0.5) * 10,
+        vx: (Math.random() - 0.5) * 1.5,
+        vy: -Math.random() * 1.8 - 0.5,
+        life: 1,
+        decay: Math.random() * 0.03 + 0.025,
+        size: Math.random() * 8 + 6,
+        isHeart: Math.random() > 0.45,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      });
+    }
+
+    const points = [];
+    const totalPoints = 220;
+
+    function addPoint(tx, ty, tz, text, color, size, index) {
+      const spreadX = (Math.random() - 0.5) * 45;
+      const spreadY = -28 - Math.random() * 35;
+      const spreadZ = (Math.random() - 0.5) * 25;
+
+      points.push({
+        x: spreadX, y: spreadY, z: spreadZ,
+        tx, ty, tz,
+        text, color, size,
+        delay: (index % 40) * 2.5 + Math.random() * 25,
+        speed: 0.035 + Math.random() * 0.025,
+        fade: 0
+      });
+    }
+
+    // توليد نقاط القلب 3D
+    for (let i = 0; i < totalPoints; i++) {
+      const t = (i * 2.399963) % (Math.PI * 2);
+      const u = (i / totalPoints) * 2 - 1;
+      const zCurve = Math.sqrt(Math.max(0, 1 - u * u));
+
+      const hx = 16 * Math.pow(Math.sin(t), 3);
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+
+      const scaleXY = 0.35 + 0.65 * zCurve;
+      addPoint(
+        hx * scaleXY,
+        hy * scaleXY,
+        u * 8.5 * (0.4 + 0.6 * Math.abs(Math.sin(t))),
+        phrases[i % phrases.length],
+        colors[i % colors.length],
+        8.5,
+        i
+      );
+    }
+
+    // المحيط الخارجي للقلب
+    const outlineCount = 55;
+    for (let i = 0; i < outlineCount; i++) {
+      const t = (Math.PI * 2 * i) / outlineCount;
+      const hx = 16 * Math.pow(Math.sin(t), 3);
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      addPoint(
+        hx, hy, 0,
+        phrases[(i * 3) % phrases.length],
+        colors[i % 2 === 0 ? 0 : 2],
+        9,
+        totalPoints + i
+      );
+    }
+
+    let frame = 0;
+    let angleY = 0;
+    let angleX = 0.1;
+    let velY = 0.008;
+    let velX = 0;
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+    let lastTap = 0;
+    let idleFrames = 0;
+
+    function resetAnimation() {
+      frame = 0;
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        p.x = (Math.random() - 0.5) * 45;
+        p.y = -28 - Math.random() * 35;
+        p.z = (Math.random() - 0.5) * 25;
+        p.fade = 0;
+      }
+    }
+
+    // تشغيل الدخلة والصوت والأنيميشن عند الضغط
+    intro.addEventListener('click', () => {
+      if (started) return;
+      started = true;
+      audio.play().catch(() => {});
+      intro.classList.add('hide');
+      hint.classList.add('show');
+      resetAnimation();
+      render();
+    });
+
+    function startDrag(x, y) {
+      if (!started) return;
+      const now = Date.now();
+      if (now - lastTap < 280) {
+        resetAnimation();
+      }
+      lastTap = now;
+      dragging = true;
+      idleFrames = 0;
+      lastX = x;
+      lastY = y;
+      velY = 0;
+      velX = 0;
+      spawnTrail(x, y);
+    }
+
+    function moveDrag(x, y) {
+      if (!dragging || !started) return;
+      idleFrames = 0;
+      const dx = x - lastX;
+      const dy = y - lastY;
+      angleY += dx * 0.008;
+      angleX += dy * 0.008;
+      angleX = Math.max(-0.6, Math.min(0.6, angleX));
+      velY = dx * 0.006;
+      velX = dy * 0.004;
+      lastX = x;
+      lastY = y;
+      spawnTrail(x, y);
+    }
+
+    function endDrag() {
+      dragging = false;
+    }
+
+    canvas.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+    window.addEventListener('mouseup', endDrag);
+
+    canvas.addEventListener('touchstart', e => startDrag(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+    canvas.addEventListener('touchmove', e => moveDrag(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+    window.addEventListener('touchend', endDrag);
+
+    const projected = points.map(() => ({ x: 0, y: 0, z: 0, s: 1, p: null }));
+
+    function render() {
+      frame++;
+      ctx.clearRect(0, 0, w, h);
+
+      // الاستمرارية (Inertia) والدوران التلقائي + Idle Tilt
+      if (!dragging) {
+        idleFrames++;
+        angleY += velY;
+        angleX += velX;
+        velY += (0.008 - velY) * 0.05;
+        velX *= 0.92;
+
+        if (idleFrames > 60) {
+          const targetX = Math.sin(frame * 0.015) * 0.22;
+          angleX += (targetX - angleX) * 0.02;
+        }
+        angleX = Math.max(-0.6, Math.min(0.6, angleX));
+      }
+
+      // رسم النجوم مع تأثير الـ Parallax
+      ctx.fillStyle = '#fff';
+      for (let i = 0; i < stars.length; i++) {
+        const st = stars[i];
+        st.phase += st.speed;
+        ctx.globalAlpha = 0.2 + Math.abs(Math.sin(st.phase)) * 0.7;
+
+        let sx = (st.x * w - angleY * 45 * st.depth) % w;
+        let sy = (st.y * h - angleX * 45 * st.depth) % h;
+        if (sx < 0) sx += w;
+        if (sy < 0) sy += h;
+
+        ctx.fillRect(sx, sy, st.r, st.r);
+      }
+
+      const cosY = Math.cos(angleY), sinY = Math.sin(angleY);
+      const cosX = Math.cos(angleX), sinX = Math.sin(angleX);
+
+      const scale = Math.min(w, h) / 40;
+      const fov = 500;
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+
+        if (frame > p.delay) {
+          p.x += (p.tx - p.x) * p.speed;
+          p.y += (p.ty - p.y) * p.speed;
+          p.z += (p.tz - p.z) * p.speed;
+          p.fade = Math.min(1, p.fade + 0.06);
+        }
+
+        const x1 = p.x * cosY - p.z * sinY;
+        const z1 = p.x * sinY + p.z * cosY;
+        const y2 = p.y * cosX - z1 * sinX;
+        const z2 = p.y * sinX + z1 * cosX;
+
+        const persp = fov / (fov + z2 * scale * 0.45);
+        const item = projected[i];
+        item.x = cx + x1 * scale * persp;
+        item.y = cy + y2 * scale * persp;
+        item.z = z2;
+        item.s = persp;
+        item.p = p;
+      }
+
+      projected.sort((a, b) => b.z - a.z);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      let lastFont = '';
+
+      for (let i = 0; i < projected.length; i++) {
+        const item = projected[i];
+        const p = item.p;
+
+        if (p.fade <= 0.01) continue;
+
+        const depthAlpha = Math.max(0.18, Math.min(1, (10 - item.z) / 16));
+        ctx.globalAlpha = depthAlpha * p.fade;
+        ctx.fillStyle = p.color;
+
+        const fontSize = (Math.round(p.size * item.s * 2) / 2).toFixed(1);
+        const fontStr = `700 ${fontSize}px sans-serif`;
+        if (fontStr !== lastFont) {
+          ctx.font = fontStr;
+          lastFont = fontStr;
+        }
+
+        if (item.z < -2) {
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 8;
+        } else {
+          ctx.shadowBlur = 0;
+        }
+
+        ctx.fillText(p.text, item.x, item.y);
+      }
+
+      // رسم الشرار والقلوب اللي ورا اللمس
+      ctx.shadowBlur = 0;
+      for (let i = trails.length - 1; i >= 0; i--) {
+        const tr = trails[i];
+        tr.x += tr.vx;
+        tr.y += tr.vy;
+        tr.life -= tr.decay;
+        if (tr.life <= 0) {
+          trails.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = tr.life;
+        ctx.fillStyle = tr.color;
+        if (tr.isHeart) {
+          ctx.font = `${tr.size.toFixed(0)}px "Apple Color Emoji", sans-serif`;
+          ctx.fillText('❤', tr.x, tr.y);
+        } else {
+          ctx.beginPath();
+          ctx.arc(tr.x, tr.y, tr.size * 0.25, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(render);
+    }
+  </script>
+</body>
+</html>
